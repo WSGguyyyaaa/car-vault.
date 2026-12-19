@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#090909">
+
+<title>CAR VAULT</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#090909;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+
+header{padding:24px 20px;border-bottom:1px solid #302718;display:flex;justify-content:space-between;align-items:center}
+
+.logo{color:#d6b66c;font-size:23px;font-weight:900;letter-spacing:2px}
+
+.gold{color:#d6b66c}
+
+main{max-width:900px;margin:auto;padding:22px}
+
+h1{font-size:29px;margin:12px 0}
+
+h2{font-size:20px}
+
+.muted{color:#999}
+
+.panel{background:#151515;border:1px solid #392f20;border-radius:16px;padding:19px;margin:18px 0}
+
+.total{font-size:38px;color:#d6b66c;font-weight:800;margin:8px 0}
+
+button{background:#d6b66c;color:#111;border:0;border-radius:10px;padding:13px 17px;font-weight:800;font-size:14px;cursor:pointer}
+
+button.secondary{background:#242424;color:#eee;border:1px solid #514329}
+
+nav{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}
+
+nav button{flex:1;min-width:90px}
+
+input,select{width:100%;padding:13px;margin:7px 0 14px;background:#101010;border:1px solid #514329;border-radius:9px;color:white;font-size:15px}
+
+label{font-size:13px;color:#d6b66c}
+
+.car{background:#171717;border:1px solid #514329;border-radius:14px;overflow:hidden;margin:14px 0}
+
+.car img{width:100%;height:190px;object-fit:cover;background:#222}
+
+.carinfo{padding:15px}
+
+.carinfo h3{margin:4px 0 8px}
+
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+
+.hidden{display:none}
+
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <div class="logo">CAR VAULT</div>
+
+  <div class="gold">◆ PREMIUM GARAGE</div>
+
+</header>
+
+<main>
+
+<section id="home">
+
+  <p class="gold">YOUR PRIVATE COLLECTION</p>
+
+  <h1>Welcome to your garage.</h1>
+
+  <div class="panel">
+
+    <div class="muted">TOTAL GARAGE VALUE</div>
+
+    <div class="total" id="total">$0</div>
+
+    <div class="muted" id="count">0 vehicles collected</div>
+
+  </div>
+
+  <button onclick="show('add')">＋ ADD A VEHICLE</button>
+
+  <h2>Recently Added</h2>
+
+  <div id="recent"></div>
+
+</section>
+
+<section id="garage" class="hidden">
+
+  <h1>My Garage</h1>
+
+  <p class="muted">Your personal vehicle collection.</p>
+
+  <div id="cars"></div>
+
+</section>
+
+<section id="add" class="hidden">
+
+  <h1>Add a Vehicle</h1>
+
+  <p class="muted">Add a car to your digital collection.</p>
+
+  <div class="panel">
+
+    <label>CAR PHOTO</label>
+
+    <input id="photo" type="file" accept="image/*">
+
+    <label>MAKE</label>
+
+    <input id="make" placeholder="Example: Lamborghini">
+
+    <label>MODEL</label>
+
+    <input id="model" placeholder="Example: Huracán">
+
+    <label>YEAR</label>
+
+    <input id="year" type="number" placeholder="2024">
+
+    <label>VIN (OPTIONAL)</label>
+
+    <input id="vin" placeholder="Vehicle identification number">
+
+    <label>MILEAGE</label>
+
+    <input id="mileage" type="number" placeholder="5000">
+
+    <label>ESTIMATED VALUE ($)</label>
+
+    <input id="value" type="number" placeholder="250000">
+
+    <button onclick="addCar()">SAVE TO MY GARAGE</button>
+
+  </div>
+
+</section>
+
+<section id="settings" class="hidden">
+
+  <h1>Settings</h1>
+
+  <div class="panel">
+
+    <h2>Garage Visibility</h2>
+
+    <p class="muted">Choose whether your garage is private or public.</p>
+
+    <select id="visibility" onchange="saveVisibility()">
+
+      <option value="Private">Private</option>
+
+      <option value="Public">Public</option>
+
+    </select>
+
+    <p class="muted">This starter version stores your collection on this device. Public sharing and cloud accounts are not connected yet.</p>
+
+  </div>
+
+</section>
+
+<nav>
+
+  <button class="secondary" onclick="show('home')">HOME</button>
+
+  <button class="secondary" onclick="show('garage')">GARAGE</button>
+
+  <button class="secondary" onclick="show('add')">＋ ADD</button>
+
+  <button class="secondary" onclick="show('settings')">SETTINGS</button>
+
+</nav>
+
+</main>
+
+<footer>CAR VAULT © 2026 · BUILT FOR CAR LOVERS</footer>
+
+<script>
+
+let cars=JSON.parse(localStorage.getItem('carVaultCars')||'[]');
+
+function show(page){
+
+  ['home','garage','add','settings'].forEach(id=>{
+
+    document.getElementById(id).classList.toggle('hidden',id!==page);
+
+  });
+
+  render();
+
+}
+
+function save(){
+
+  localStorage.setItem('carVaultCars',JSON.stringify(cars));
+
+  render();
+
+}
+
+function money(value){
+
+  return Number(value||0).toLocaleString('en-US',{
+
+    style:'currency',currency:'USD',maximumFractionDigits:0
+
+  });
+
+}
+
+function addCar(){
+
+  const make=document.getElementById('make').value.trim();
+
+  const model=document.getElementById('model').value.trim();
+
+  const year=document.getElementById('year').value;
+
+  const value=document.getElementById('value').value;
+
+  if(!make||!model||!year){
+
+    alert('Please enter the car make, model, and year.');
+
+    return;
+
+  }
+
+  const file=document.getElementById('photo').files[0];
+
+  const finish=(photoData)=>{
+
+    cars.unshift({
+
+      id:Date.now(),
+
+      make,model,year,
+
+      vin:document.getElementById('vin').value,
+
+      mileage:document.getElementById('mileage').value,
+
+      value:Number(value||0),
+
+      photo:photoData||''
+
+    });
+
+    save();
+
+    ['make','model','year','vin','mileage','value','photo'].forEach(id=>{
+
+      document.getElementById(id).value='';
+
+    });
+
+    show('garage');
+
+  };
+
+  if(file){
+
+    const reader=new FileReader();
+
+    reader.onload=()=>finish(reader.result);
+
+    reader.readAsDataURL(file);
+
+  }else{
+
+    finish('');
+
+  }
+
+}
+
+function removeCar(id){
+
+  if(confirm('Remove this vehicle from your garage?')){
+
+    cars=cars.filter(car=>car.id!==id);
+
+    save();
+
+  }
+
+}
+
+function render(){
+
+  document.getElementById('total').textContent=
+
+    money(cars.reduce((sum,car)=>sum+car.value,0));
+
+  document.getElementById('count').textContent=
+
+    cars.length+' vehicles collected';
+
+  const card=car=>`
+
+    <div class="car">
+
+      ${car.photo?`<img src="${car.photo}" alt="Car photo">`:''}
+
+      <div class="carinfo">
+
+        <h3>${escapeText(car.year+' '+car.make+' '+car.model)}</h3>
+
+        <div class="gold">${money(car.value)}</div>
+
+        <p class="muted">VIN: ${escapeText(car.vin||'Not entered')}</p>
+
+        <p class="muted">Mileage: ${escapeText(car.mileage||'Not entered')}</p>
+
+        <button class="secondary" onclick="removeCar(${car.id})">REMOVE</button>
+
+      </div>
+
+    </div>`;
+
+  document.getElementById('cars').innerHTML=
+
+    cars.length?cars.map(card).join(''):'<p class="muted">Your garage is empty. Add your first car!</p>';
+
+  document.getElementById('recent').innerHTML=
+
+    cars.length?cars.slice(0,2).map(card).join(''):'<p class="muted">Your first car is waiting to be added.</p>';
+
+  document.getElementById('visibility').value=
+
+    localStorage.getItem('carVaultVisibility')||'Private';
+
+}
+
+function saveVisibility(){
+
+  localStorage.setItem('carVaultVisibility',
+
+    document.getElementById('visibility').value);
+
+}
+
+function escapeText(value){
+
+  return String(value).replace(/[&<>"']/g,char=>({
+
+    '&':'&amp;','<':'&lt;','>':'&gt;',
+
+    '"':'&quot;',"'":'&#39;'
+
+  })[char]);
+
+}
+
+render();
+
+</script>
+
+</body>
+
+</html>
